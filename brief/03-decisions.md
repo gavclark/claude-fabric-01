@@ -1,6 +1,6 @@
 # 03 – Decisions
 
-D1 to D5 and D7 to D11 are accepted. **D6, D12 and D13 still need your decision.**
+D1 to D11 are accepted. **D12 and D13 still need your decision.**
 
 | # | Decision | Recommendation | Differs from brief? | Status |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ D1 to D5 and D7 to D11 are accepted. **D6, D12 and D13 still need your decision.
 | D3 | Orchestration | Pipeline outside, `runMultiple` inside | Clarifies | Accepted |
 | D4 | Config storage | YAML in Git, snapshot in Delta | Clarifies | Accepted |
 | D5 | Surrogate keys | Hash-derived `BIGINT`, in Gold | Resolves a contradiction | Accepted |
-| D6 | SCD2 location | Gold `stg` | No | Proposed |
+| D6 | SCD2 location | Gold `stg`, with backups | No | Accepted |
 | D7 | Gold tables | Framework-written Delta from `.sql` | **Yes**, not materialized views by default | Accepted |
 | D8 | Control store | Append-only Delta | No | Accepted |
 | D9 | Deployment | `fabric-cicd` with release tags | **Yes**, replaces Deployment Pipelines | Accepted |

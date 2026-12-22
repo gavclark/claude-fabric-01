@@ -1,0 +1,29 @@
+# Proves that GitHub can sign in to Azure and reach a Fabric workspace.
+# Set-up steps: docs/service-principal.md
+name: Check Fabric access
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets GitHub prove its identity to Azure, with no password
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Read the workspace
+        env:
+          WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+        run: |
+          az rest --method get --output none \
+            --resource https://api.fabric.microsoft.com \
+            --url "https://api.fabric.microsoft.com/v1/workspaces/$WORKSPACE_ID"
+          echo "Signed in and reached the workspace."

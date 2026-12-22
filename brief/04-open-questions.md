@@ -132,6 +132,7 @@ Q7 didn't cover this. Can you create a service principal, and have the "Service 
 
 - **Default:** yes. Until it's ready, deploy to Dev with your own sign-in.
 - **Answer:** yes I can create service principal , I will need documentation on how to do it in the Azure console though
+- **Guide:** [docs/service-principal.md](../docs/service-principal.md)
 
 ### Q15 Privacy details
 

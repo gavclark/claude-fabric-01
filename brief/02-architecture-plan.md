@@ -1,6 +1,6 @@
 # 02 – Architecture plan
 
-**Status:** updated for your answers in [04](04-open-questions.md). D6, D12 and D13 in [03 decisions](03-decisions.md) are still proposals.
+**Status:** updated for your answers in [04](04-open-questions.md). D12 and D13 in [03 decisions](03-decisions.md) are still proposals.
 
 **Scale:** about 100 entities from 30 sources, growing 10% a year, on a shared F2 to F8 capacity.
 

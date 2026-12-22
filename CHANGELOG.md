@@ -14,6 +14,7 @@ First working slice: one CSV entity from Landing to Silver, in Docker.
 - Audit tables for config, runs, plans, results, load history and notifications.
 - Commands: `validate`, `plan`, `land` and `run`.
 - Docker image matching Fabric Runtime 2.0, and a GitHub Actions workflow.
+- Service principal guide, and a workflow that tests access to Fabric.
 
 ### Changed
 

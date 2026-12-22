@@ -9,6 +9,7 @@ A metadata-driven data engineering framework for Microsoft Fabric. You describe 
 - [Getting started](docs/getting-started.md): run the example in Docker
 - [Configuration](docs/configuration.md): add an entity, and every setting
 - [Running and audit](docs/running-and-audit.md): run options, failures and audit tables
+- [Service principal](docs/service-principal.md): let GitHub deploy to Fabric
 - [Development](docs/development.md): tests, checks and how the code fits together
 - [Changelog](CHANGELOG.md)
 

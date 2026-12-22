@@ -14,7 +14,7 @@ flowchart LR
 
 | Phase | Build | Done when |
 |---|---|---|
-| **0. Decide and spike** | Decisions (done, apart from D6, D12 and D13); throwaway tests below | Each spike has a written result, and the decisions are updated |
+| **0. Decide and spike** | Decisions (done, apart from D12 and D13); throwaway tests below | Each spike has a written result, and the decisions are updated |
 | **1. Thin slice in Docker** (built) | Rename to `fabric_framework`, Python 3.13, CI, config schema, planner, audit tables, one CSV entity to Silver | Loads twice with no duplicates; a bad config fails CI |
 | **2. Thin slice in Fabric** | `pl_run`, plan/execute/finalise notebooks, tagged deployment to all four workspaces | The same entity runs in every environment, and audit tables show the deployed SHA |
 | **3. Widen ingestion** | Split out private config (D13), Postgres source, watermarks, deletes, DQ rules, quarantine, `depends_on`, retry | One failed entity blocks only its dependents, and a retry runs only what is needed |
@@ -58,6 +58,7 @@ Streaming, Polars, materialized lake views, sending notifications, a config UI, 
 
 ## What I need from you next
 
-1. Your go-ahead to start Phase 1 in Docker, which needs no Fabric workspace.
-2. Answers to [Q13–Q16](04-open-questions.md#follow-ups-from-your-answers), and a decision on D6, D12 and D13.
-3. A Dev workspace with the capacity running, when you're ready for the spikes.
+1. A GitHub repository as the remote, with `dev` pushed.
+2. A Dev workspace, with the capacity running when we do the spikes.
+3. The [service principal](../docs/service-principal.md) set up and its test passing.
+4. A decision on D12. D13 can wait until Phase 3.
