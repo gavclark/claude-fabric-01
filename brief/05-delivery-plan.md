@@ -15,7 +15,7 @@ flowchart LR
 | Phase | Build | Done when |
 |---|---|---|
 | **0. Decide and spike** | Decisions (done, apart from D6, D12 and D13); throwaway tests below | Each spike has a written result, and the decisions are updated |
-| **1. Thin slice in Docker** | Rename to `fabric_framework`, Python 3.13, CI, config schema, planner, audit tables, one CSV entity to Silver | Loads twice with no duplicates; a bad config fails CI |
+| **1. Thin slice in Docker** (built) | Rename to `fabric_framework`, Python 3.13, CI, config schema, planner, audit tables, one CSV entity to Silver | Loads twice with no duplicates; a bad config fails CI |
 | **2. Thin slice in Fabric** | `pl_run`, plan/execute/finalise notebooks, tagged deployment to all four workspaces | The same entity runs in every environment, and audit tables show the deployed SHA |
 | **3. Widen ingestion** | Split out private config (D13), Postgres source, watermarks, deletes, DQ rules, quarantine, `depends_on`, retry | One failed entity blocks only its dependents, and a retry runs only what is needed |
 | **4. SCD2 and Gold** | Keys, SCD2 merge, `.sql` models, rebuild mode | A rebuild from Landing gives identical keys and history |
@@ -36,7 +36,7 @@ Short, throwaway tests in a real workspace. Each one could change a decision.
 | S4 | Is a notebook's exit value big enough for the ingest work list? | Write the list to a file and read that |
 | S5 | Does `fabric-cicd` deploy our notebooks, pipelines, environment and Variable Library cleanly to a second workspace? | Reconsider D9 |
 | S6 | How long does it take to deploy our library in a Fabric Environment? The `fabric-cicd` docs warn of 20+ minutes with libraries. | Install the wheel from the lakehouse in Dev |
-| S7 | On F2, how long do 100 small entities take in one session, and what does it cost in capacity units? | Run on F8, or reconsider Polars (D2) |
+| S7 | On F2, how long do 100 small entities take in one session, and what does it cost in capacity units? In Docker, audit writes were about half of a one-entity run, so measure those separately. | Run on F8, or reconsider Polars (D2) |
 
 S1, S2 and S7 matter most, and S5 now comes before Phase 2. Phase 1 doesn't depend on any of them, so it can start straight away.
 

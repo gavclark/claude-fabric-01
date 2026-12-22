@@ -1,0 +1,14 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: fabric-framework
+    environment:
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    volumes:
+      - ./examples:/app/examples:ro
+      - lake:/app/.lake
+
+volumes:
+  lake:

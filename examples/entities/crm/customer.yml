@@ -1,0 +1,23 @@
+# Made-up example. See docs/configuration.md for every setting.
+entity: crm.customer
+owner: sales-data
+
+source:
+  pattern: csv
+  columns: [CustID, FullName, EMail, Status, ModifiedAt]
+
+business_key: [customer_id]
+personal_columns: [FullName, EMail]
+
+silver:
+  transforms: # run in this order
+    - rename:
+        CustID: customer_id
+        FullName: full_name
+        EMail: email
+        Status: status
+        ModifiedAt: modified_at
+    - trim: [customer_id, status]
+    - cast: {customer_id: int, modified_at: timestamp}
+    - redact: [full_name, email]
+    - deduplicate: {order_by: modified_at}

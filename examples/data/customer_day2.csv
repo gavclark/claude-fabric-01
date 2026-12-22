@@ -1,0 +1,4 @@
+CustID,FullName,EMail,Status,ModifiedAt
+2,"Example, Bob",bob@example.com,A,2026-12-02 08:00:00
+2,"Example, Bob",bob@example.com,I,2026-12-02 10:00:00
+4,Di Example,di@example.com,A,2026-12-02 11:00:00
