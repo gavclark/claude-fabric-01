@@ -1,6 +1,6 @@
 # 03 – Decisions
 
-Every decision here is **proposed**. Mark each one *accepted*, *changed* or *rejected*, and I'll update the other documents to match.
+D1 to D5 and D7 to D11 are accepted. **D6, D12 and D13 still need your decision.**
 
 | # | Decision | Recommendation | Differs from brief? | Status |
 |---|---|---|---|---|
@@ -15,6 +15,8 @@ Every decision here is **proposed**. Mark each one *accepted*, *changed* or *rej
 | D9 | Deployment | `fabric-cicd` with release tags | **Yes**, replaces Deployment Pipelines | Accepted |
 | D10 | Workspaces | One per environment, a lakehouse per layer | Not specified | Accepted |
 | D11 | Failure handling | Block dependents, continue the rest | Not specified | Accepted |
+| D12 | Running on a small capacity | One shared session per run, tuned per environment | Not specified | Proposed |
+| D13 | Preparing for open source | Framework here, organisation config in a private repo | Not specified | Proposed |
 
 ---
 
@@ -36,7 +38,7 @@ Every decision here is **proposed**. Mark each one *accepted*, *changed* or *rej
 | Spark and Polars | Cheaper for small tables | Can't read Spark's default tables; double the transforms and tests |
 | Polars inside the Spark session | Avoids the read problem | Doesn't save anything, as Spark is already running |
 
-**Revisit if:** measured cost of small entities is a real problem *and* Fabric's delta-rs supports deletion vectors.
+**Revisit if:** measured cost of small entities is a real problem. On an F2 this is a live question, so spike S7 in the [delivery plan](05-delivery-plan.md#phase-0-spikes) measures it before we build widely.
 
 ## D3 Orchestration
 
@@ -80,7 +82,7 @@ Every decision here is **proposed**. Mark each one *accepted*, *changed* or *rej
 
 **Implementation note:** Spark's `xxhash64` skips nulls, so `('a', null)` and `(null, 'a')` hash the same. Values must first be turned into a standard text form with a null marker and a separator.
 
-**If you want integer keys in Silver** as the revision note says, I'd need to understand what they're for: [Q2](04-open-questions.md#q2-surrogate-keys).
+**Confirmed in [Q2](04-open-questions.md#q2-surrogate-keys):** hash keys in Gold, no integer keys in Silver.
 
 ## D6 Where SCD2 history lives
 
@@ -142,3 +144,35 @@ Every decision here is **proposed**. Mark each one *accepted*, *changed* or *rej
 **Why:** one bad CRM file shouldn't stop finance reporting.
 
 **Cost:** Gold can be partly fresh. Consumers need to see freshness per table, and the audit tables provide that.
+
+## D12 Running on a small capacity
+
+The capacity is F8 at most, usually F2, and paused when idle ([Q7](04-open-questions.md#q7-fabric-tenant-and-git-host)). Microsoft's [published Spark limits](https://learn.microsoft.com/en-us/fabric/data-engineering/spark-job-concurrency-and-queueing):
+
+| SKU | Spark cores | Maximum with bursting | Jobs that can queue |
+|---|---|---|---|
+| F2 | 4 | 20 | 4 |
+| F8 | 16 | 48 | 8 |
+
+**Recommend:**
+
+1. **One shared Spark session per run.** Plan, execute and finalise use the same session tag, so a run doesn't compete with itself for cores.
+2. **A small custom Spark pool**, starting from a single node.
+3. **Parallelism set per environment.** `runMultiple` and the ingestion `ForEach` read their limits from config, starting low (about 4) on F2.
+4. **Stagger the environments.** All four share these cores, so Test and UAT run on demand rather than on a schedule.
+5. **Every run catches up.** The planner loads everything since the last successful batch, so runs missed while paused repair themselves.
+
+**Cost:** runs take longer than on a bigger capacity, and heavy Dev work can still slow Prod. A separate Prod capacity is the only full fix.
+
+**Pausing has two catches.** Nothing on the capacity is available while it's paused, including Gold. Pausing also bills any smoothed usage still outstanding, so it saves less than it appears to. See [Q13](04-open-questions.md#q13-when-is-the-capacity-running).
+
+## D13 Preparing for open source
+
+**Recommend:** this repo holds only the framework, with made-up examples and test data. Your organisation's real config, SQL and connection names go in a separate private repo that installs `fabric_framework` as a versioned package.
+
+| Option | For | Against |
+|---|---|---|
+| One repo, clean it up later | Simplest now | Git history would expose source names, schemas and PII column names |
+| **Two repos once real sources arrive** | Safe to publish; proves the framework is reusable | Two release cycles to manage |
+
+**When:** one repo is fine through Phase 2, as it uses only sample data. Split before the first real source is added in Phase 3.

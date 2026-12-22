@@ -1,6 +1,8 @@
 # 02 – Architecture plan
 
-**Status:** proposal for discussion. It assumes the recommended options in [03 decisions](03-decisions.md); changing one of those changes this document.
+**Status:** updated for your answers in [04](04-open-questions.md). D6, D12 and D13 in [03 decisions](03-decisions.md) are still proposals.
+
+**Scale:** about 100 entities from 30 sources, growing 10% a year, on a shared F2 to F8 capacity.
 
 ## 1. Overview
 
@@ -111,6 +113,10 @@ The same pipeline covers every case in the brief:
 
 `include_downstream` (default off) adds everything that depends on the selection.
 
+### Small and paused capacity
+
+All notebooks in a run share one Spark session, and parallelism is set per environment. If the capacity was paused, the next run picks up everything since the last successful batch. If it's paused mid-run, the unfinished nodes show up as planned with no result and can be retried. See [D12](03-decisions.md#d12-running-on-a-small-capacity).
+
 ## 4. Dependencies and failure
 
 Each node is one entity in one layer. Edges come from two places: the layer order, which is automatic, and `depends_on` in config.
@@ -164,6 +170,10 @@ load:
   overlap: 1h                 # re-read a little to catch late commits
   deletes: weekly_key_compare
 business_key: [customer_id]
+privacy:
+  subject_key: customer_id    # finds one person's rows for erasure
+  personal_columns: [first_name, last_name, email, phone]
+  retention: 13 months        # Landing and Bronze
 
 silver:
   write: merge
@@ -255,7 +265,7 @@ How this answers the brief's questions:
 
 "Rebuild everything from Landing" holds only if these rules do:
 
-1. Landing retention covers all the history we want to rebuild.
+1. Landing retention covers all the history we want to rebuild. SCD2 history older than that can't be recreated, so those tables need a backup.
 2. Batches replay in extract order.
 3. `valid_from` comes from the source change date or `_extract_ts`, never the current time.
 4. Keys are calculated from the data, so they come out the same each time.
@@ -305,7 +315,27 @@ Quarantine tables can hold unmasked personal data, so they get the same access r
 - Consumers get access to Gold domain schemas only, never a workspace role.
 - Production runs under a workspace identity or service principal, not a person's account **[spike]**.
 
-Erasure requests are unresolved: see [Q5](04-open-questions.md#q5-pii-masking-and-erasure).
+### Erasure requests
+
+You chose targeted deletion, which must also cover Silver and Gold. A keyed hash of an email can still identify a person, so masked data isn't automatically out of scope.
+
+```mermaid
+flowchart LR
+    R["Erasure request"] --> F["Find rows by subject_key"]
+    F --> L["Rewrite affected Landing files"]
+    F --> D["Delete from Bronze, Silver, Gold, quarantine"]
+    D --> P["REORG PURGE, then VACUUM"]
+    L --> LOG["Record in erasure log"]
+    P --> LOG
+    LOG --> X["Later loads and rebuilds skip this person"]
+```
+
+- **A Delta `DELETE` isn't enough.** The old values stay in the data files until they are purged and vacuumed. The person's data isn't gone until VACUUM's retention period has passed.
+- **The erasure log** holds a keyed hash of the person's key, never the key itself. Without it, the next full extract could bring them back.
+- **Landing is "immutable except for erasure".** Every rewrite is logged.
+- **Backups** of the SCD2 tables need the same treatment.
+
+These controls are designed with UK and EU GDPR, India's DPDP Act and Japan's APPI in mind. Your privacy team needs to confirm they're sufficient: [Q15](04-open-questions.md#q15-privacy-details).
 
 ## 10. Environments and deployment
 
@@ -323,7 +353,8 @@ flowchart LR
 - One workspace per environment, with a lakehouse per layer plus `lh_control`.
 - CI runs ruff, unit tests, Spark tests in Docker, and config validation.
 - After each deployment the pipeline uploads the config snapshot and applies table changes.
-- This fits the "only push to `dev`" rule in `CLAUDE.md`: a person makes the release PR to `main`. The `dev` branch **doesn't exist yet**.
+- This fits the "only push to `dev`" rule in `CLAUDE.md`: a person makes the release PR to `main`.
+- All four workspaces exist from the start. They share one capacity, so only Prod runs on a schedule.
 
 **Table changes:** the framework creates missing tables and adds columns. Anything destructive (dropping or retyping a column) stops with a clear message and needs a deliberate rebuild.
 
@@ -343,11 +374,11 @@ Versions must be pinned exactly. The latest `delta-spark` is 4.5.0, which allows
 ## 12. Proposed repository layout
 
 ```text
-config/entities/{source}/{entity}.yml
-config/gold/{domain}/{table}.yml + {table}.sql
-config/environments/{dev,test,uat,prod}.yml
+examples/entities/{source}/{entity}.yml          made-up sources only (D13)
+examples/gold/{domain}/{table}.yml + {table}.sql
+examples/environments/{dev,test,uat,prod}.yml
 fabric/            pipelines, notebooks, environment, variable library
-src/<package>/     config, planner, layers, transforms, quality, audit, platform
+src/fabric_framework/  config, planner, layers, transforms, quality, audit, platform
 tests/{unit,spark,e2e}/
 docker/
 docs/              step-by-step guides for users

@@ -1,10 +1,6 @@
 # 04 – Open questions
 
-Answer inline under each question. Where you have no strong view, "go with the default" is enough.
-
-**Needed before any code:** Q1 to Q4.
-**Needed before real data or a real workspace:** Q5 to Q8.
-**Can wait:** Q9 to Q12.
+Q1 to Q12 are answered, and the plan is updated to match. **Q13 to Q16 are follow-ups** raised by those answers. None of them blocks Phase 1 in Docker.
 
 ---
 
@@ -118,7 +114,46 @@ If a sale arrives before its product, should we load it against an "unknown" row
 
 ---
 
+## Follow-ups from your answers
+
+### Q13 When is the capacity running?
+
+While it's paused, scheduled runs can't happen and nobody can query Gold through Fabric.
+
+- What resumes it for the nightly run, and pauses it afterwards?
+- Do Power BI and SQL users need Gold during the day? If so, the capacity must be running then.
+- Is Prod sharing this capacity with Dev, Test and UAT for good, or only to begin with?
+- **Default:** a scheduled job outside Fabric resumes the capacity, starts the run and pauses it at the end. Working-hours access is arranged separately. Prod shares for now.
+- **Answer:** this is starting out as a learning project only - I will resume/pause the capacity when we're working on it together (and scale up to F8 if needed)
+
+### Q14 Service principal
+
+Q7 didn't cover this. Can you create a service principal, and have the "Service principals can call Fabric public APIs" tenant setting turned on? `fabric-cicd` deployment (D9) relies on it.
+
+- **Default:** yes. Until it's ready, deploy to Dev with your own sign-in.
+- **Answer:** yes I can create service principal , I will need documentation on how to do it in the Azure console though
+
+### Q15 Privacy details
+
+- Does anyone need original values back after masking?
+- How long may Landing and Bronze be kept, per source?
+- Must data from India or Japan stay in a particular region? If so, one workspace per environment may not be enough.
+- Who in your privacy or legal team can check the design? I can build the controls, but I can't confirm they satisfy each country's law.
+- **Default:** no originals needed; 13 months' retention; one region. Your privacy team should confirm all three before real data is loaded.
+- **Answer:** accept default
+
+### Q16 SCD2 history (D6)
+
+This is the one original decision still marked *Proposed*. Are you happy to keep history in Gold `stg`, accepting slow rebuilds?
+
+With limited retention, history older than Landing **can't be rebuilt**. The SCD2 tables would then need their own backup.
+
+- **Default:** keep it in Gold `stg` and back those tables up.
+- **Answer:** keep it in Gold `stg` and back those tables up.
+
+---
+
 ## Housekeeping to confirm
 
-- `CLAUDE.md` says to push only to `dev`, but the repo only has `main`. I'd create `dev` before any code lands.
+- Done: the `dev` branch now exists.
 - `CLAUDE.md` refers to `CHANGELOG.MD`. I plan to create `CHANGELOG.md`, the usual spelling, unless you want capitals.
